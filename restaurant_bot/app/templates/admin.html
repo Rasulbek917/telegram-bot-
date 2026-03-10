@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Gaburger - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 style="color: var(--primary-color);">Admin Dashboard</h2>
+
+    <div style="margin-bottom: 2rem;">
+        <h3>Staff Members</h3>
+        <table class="panel">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Login</th>
+                    <th>Role</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.id }}</td>
+                    <td>{{ user.name }}</td>
+                    <td>{{ user.login }}</td>
+                    <td><span class="badge badge-info">{{ user.role }}</span></td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" onclick="deleteUser({{ user.id }})">Delete</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div style="margin-bottom: 2rem;">
+        <h3>Menu Items</h3>
+        <table class="panel">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Price</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in menu_items %}
+                <tr>
+                    <td>{{ item.id }}</td>
+                    <td>{{ item.name }}</td>
+                    <td>${{ item.price }}</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" onclick="deleteMenuItem({{ item.id }})">Delete</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function deleteUser(id) {
+        if(confirm("Are you sure?")) {
+            fetch('/api/delete_user/' + id, { method: 'DELETE' }).then(() => window.location.reload());
+        }
+    }
+    function deleteMenuItem(id) {
+        if(confirm("Are you sure?")) {
+            fetch('/api/delete_menu_item/' + id, { method: 'DELETE' }).then(() => window.location.reload());
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Gaburger - {{ title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 style="color: var(--primary-color);">{{ title }}</h2>
+    
+    <div class="grid" id="orders-container">
+        {% for order in orders %}
+            <div class="card" id="order-{{ order.id }}">
+                <h3>Order #{{ order.id }}</h3>
+                <p><strong>Item:</strong> {{ order.item.name }}</p>
+                <p><strong>Quantity:</strong> {{ order.quantity }}</p>
+                <p><strong>Waiter:</strong> {{ order.waiter.name }}</p>
+                <p>
+                    <strong>Status:</strong> 
+                    <span class="badge badge-{{ order.status }}">{{ order.status.capitalize() }}</span>
+                </p>
+                <div style="margin-top: 15px;">
+                    {% if current_user.role == 'cashier' and order.status == 'pending' %}
+                        <button class="btn btn-success" onclick="updateOrderStatus({{ order.id }}, 'confirmed')">Confirm Payment</button>
+                    {% elif current_user.role == 'chef' and order.status == 'confirmed' %}
+                        <button class="btn btn-primary" onclick="updateOrderStatus({{ order.id }}, 'cooking')">Start Cooking</button>
+                    {% elif current_user.role == 'chef' and order.status == 'cooking' %}
+                        <button class="btn btn-success" onclick="updateOrderStatus({{ order.id }}, 'ready')">Mark Ready</button>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <p id="no-orders-msg">No active orders right now.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function updateOrderStatus(orderId, newStatus) {
+        fetch('/api/update_order', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                order_id: orderId,
+                status: newStatus
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                // In a real app we might just reload or socket.io will update it
+                // For now, let's let Socket.IO handle the UI update
+                console.log("Status updated successfully.");
+            } else {
+                alert("Failed to update status.");
+            }
+        });
+    }
+
+    // Socket.io for Real-time updates
+    if (window.socket) {
+        socket.on('order_updated', function(data) {
+            console.log("Order update received", data);
+            // Quick refresh for simplicity in dashboard
+            window.location.reload();
+        });
+
+        socket.on('new_order', function(data) {
+            console.log("New order received", data);
+            {% if current_user.role in ['cashier', 'admin'] %}
+                window.location.reload(); // Quick refresh
+            {% endif %}
+        });
+    }
+</script>
+{% endblock %}

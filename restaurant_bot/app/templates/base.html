@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gaburger{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js" integrity="sha512-q/dWJ3kcmjXXD4bEaB0nB6F08B9aKk9Ie0a811h4qXpYw/E60H6AemH40JMT1X/AITyq3y3G2pZfGww4WqRbw==" crossorigin="anonymous"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <nav class="navbar">
+        <a href="{{ url_for('index') }}" class="nav-brand">🍔 Gaburger Panel</a>
+        <div class="nav-links">
+            <span style="color: var(--text-muted); margin-right: 15px;">Logged in as: {{ current_user.name }} ({{ current_user.role }})</span>
+            {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('admin') }}">Admin</a>
+                <a href="{{ url_for('cashier') }}">Cashier</a>
+                <a href="{{ url_for('chef') }}">Chef</a>
+                <a href="{{ url_for('waiter') }}">Waiter</a>
+            {% endif %}
+            <a href="{{ url_for('logout') }}" class="btn btn-danger" style="padding: 5px 10px; margin-left: 10px;">Logout</a>
+        </div>
+    </nav>
+    {% endif %}
+
+    <div class="flash-messages">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    {% block content %}{% endblock %}
+
+    <script>
+        // Disappear flash messages after 3 seconds
+        setTimeout(() => {
+            document.querySelectorAll('.flash').forEach(el => el.style.display = 'none');
+        }, 3000);
+        
+        // Setup Socket.IO for authenticated users
+        {% if current_user.is_authenticated %}
+            const socket = io();
+            window.socket = socket; // Make available globally
+            
+            socket.on('connect', () => {
+                console.log('Connected to WebSocket server');
+            });
+        {% endif %}
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

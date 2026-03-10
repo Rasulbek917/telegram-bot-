@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Gaburger - New Order{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="display: flex; gap: 2rem;">
+        
+        <!-- Menu Section -->
+        <div style="flex: 2;">
+            <h2 style="color: var(--primary-color);">Menu</h2>
+            <div class="menu-grid">
+                {% for item in menu_items %}
+                <div class="menu-item panel">
+                    <h4>{{ item.name }}</h4>
+                    <div class="price">${{ item.price }}</div>
+                    <button class="btn btn-primary btn-sm" onclick="addToCart({{ item.id }}, '{{ item.name }}', {{ item.price }})">Add to Order</button>
+                </div>
+                {% else %}
+                <p>No menu items available.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Cart Section -->
+        <div style="flex: 1;" class="panel">
+            <h2 style="color: var(--primary-color);">Current Order</h2>
+            <ul id="cart-items" style="list-style: none; padding: 0;">
+                <!-- Items will be added here via JS -->
+            </ul>
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 15px 0;">
+            <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 1.2rem;">
+                <span>Total:</span>
+                <span id="cart-total">$0.00</span>
+            </div>
+            <button class="btn btn-success" style="width: 100%; margin-top: 20px;" onclick="submitAllOrders()" id="submit-btn" disabled>Send to Kitchen</button>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let cart = [];
+
+    function addToCart(id, name, price) {
+        const existing = cart.find(item => item.id === id);
+        if (existing) {
+            existing.quantity++;
+        } else {
+            cart.push({ id, name, price, quantity: 1 });
+        }
+        renderCart();
+    }
+
+    function renderCart() {
+        const cartList = document.getElementById('cart-items');
+        const totalSpan = document.getElementById('cart-total');
+        const submitBtn = document.getElementById('submit-btn');
+        
+        cartList.innerHTML = '';
+        let total = 0;
+
+        cart.forEach((item, index) => {
+            total += (item.price * item.quantity);
+            const li = document.createElement('li');
+            li.style.cssText = 'display: flex; justify-content: space-between; margin-bottom: 10px; align-items: center;';
+            li.innerHTML = `
+                <span>${item.name} x${item.quantity}</span>
+                <span>$${item.price * item.quantity}</span>
+            `;
+            cartList.appendChild(li);
+        });
+
+        totalSpan.innerText = `$${total.toFixed(2)}`;
+        submitBtn.disabled = cart.length === 0;
+    }
+
+    function submitAllOrders() {
+        if(cart.length === 0) return;
+        
+        document.getElementById('submit-btn').disabled = true;
+        document.getElementById('submit-btn').innerText = 'Sending...';
+
+        const promises = cart.map(item => {
+            return fetch('/add_order', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    item_id: item.id,
+                    quantity: item.quantity
+                })
+            });
+        });
+
+        Promise.all(promises).then(() => {
+            alert('Orders sent successfully!');
+            cart = [];
+            renderCart();
+            document.getElementById('submit-btn').innerText = 'Send to Kitchen';
+        }).catch(err => {
+            alert('Error sending order');
+            document.getElementById('submit-btn').disabled = false;
+            document.getElementById('submit-btn').innerText = 'Send to Kitchen';
+        });
+    }
+</script>
+{% endblock %}

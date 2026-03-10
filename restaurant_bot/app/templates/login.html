@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Gaburger - Login{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-box panel">
+        <h2>🍔 Gaburger Portal</h2>
+        <form method="POST" action="{{ url_for('login') }}">
+            <div class="input-group">
+                <label for="login">Login</label>
+                <input type="text" id="login" name="login" required autocomplete="username">
+            </div>
+            <div class="input-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Login</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
